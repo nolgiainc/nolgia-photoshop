@@ -1,3 +1,13 @@
+---
+slug: photoshop-portrait-retouch
+name: Retouch a portrait in Photoshop
+category: Film assistant
+app: photoshop
+min_app_version: "25.0"
+beta: true
+starter_prompt: "Use NOLGIA to retouch the portrait I have open in Photoshop: remove the blemishes and stray hairs, calm the redness and shine, and brighten the eyes a little. Keep the moles, the pores and the shape of the face. Put every fix on its own layer."
+---
+
 # Retouch a portrait in Photoshop
 
 Take one portrait, or a set from one shoot, to a finished retouch that still
@@ -108,7 +118,7 @@ if (tiles.length) {
 result = { spots, shine };
 ```
 
-## Retouch
+## Build
 
 Fill in `IN` and run it once per photo. Leave a list empty to skip that fix.
 Points are `[x, y]` in document pixels.
@@ -175,7 +185,7 @@ result = { document: D.name, made, layers: G.layers.map((l) => [l.name, Math.rou
 Hands, neck and shoulders: put their blemishes in `spots` too. The skin fixes
 stay on the face.
 
-## Look again
+## Check
 
 1. Preview the whole photo first, beside the original. If the person looks
    like someone else, or the skin looks smooth from across the room, lower
