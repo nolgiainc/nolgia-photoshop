@@ -652,6 +652,15 @@ async function doExport(args) {
 
 // ------------------------------------------------------------- save, open
 
+/** True when the document came from a picture file that cannot hold layers
+ *  (JPEG, PNG, HEIC...). Moving such a document onto a PSD, or saving layers
+ *  into it, makes Photoshop show "cannot be saved as jpeg without losing
+ *  information" and wait for a click, whatever dialogOptions says: the
+ *  command never ends and the plugin drops off NOLGIA. */
+function isPictureFile(path) {
+  return Boolean(path) && ![".psd", ".psb", ".tif", ".tiff"].includes(util.extname(path));
+}
+
 async function doSave(args) {
   const doc = findDocument(args.document);
   if (!args.path) {
@@ -659,6 +668,11 @@ async function doSave(args) {
     if (!current) {
       throw new CommandError(
         "This document has never been saved, so there is no file to save to. Pass `path`, for example C:/Projects/shot.psd.",
+      );
+    }
+    if (isPictureFile(current) && doc.layers.length > 1) {
+      throw new CommandError(
+        "This document is a " + util.extname(current) + " and now has layers, which that file cannot hold. Pass `path` ending in .psd to save it with its layers.",
       );
     }
     await modal("save", async () => {
@@ -679,11 +693,18 @@ async function doSave(args) {
   if (await paths.isFolder(target)) throw new CommandError(target + " is a folder. Give a file name ending in .psd.");
   const folder = await paths.ensureFolder(paths.dirname(target));
   const file = await folder.createFile(paths.basename(target), { overwrite: true });
+  // From a JPEG or PNG: write a copy, then open it, so the work goes on in
+  // the PSD without Photoshop's notice.
+  const copy = isPictureFile(docPath(doc));
+  let saved = doc;
   await modal("save", async () => {
-    if (util.extname(target) === ".psb") await doc.saveAs.psb(file, {}, false);
-    else await doc.saveAs.psd(file, { embedColorProfile: true, maximizeCompatibility: true }, false);
+    if (util.extname(target) === ".psb") await doc.saveAs.psb(file, {}, copy);
+    else await doc.saveAs.psd(file, { embedColorProfile: true, maximizeCompatibility: true }, copy);
+    if (copy) saved = (await app.open(file)) || activeDocument() || doc;
   });
-  return { path: docPath(doc) || target, document: safe(() => doc.name, "") };
+  const out = { path: docPath(saved) || target, document: safe(() => saved.name, "") };
+  if (copy) out.note = "The PSD is open now and holds every layer: keep working there. " + safe(() => doc.name, "The picture") + " is still open beside it, and its file was not changed.";
+  return out;
 }
 
 async function doOpen(args) {

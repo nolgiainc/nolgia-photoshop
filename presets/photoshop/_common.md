@@ -109,8 +109,9 @@ Film assistant category. The agent works through the NOLGIA Bridge tools
 - `await app.documents.add(...)` makes the document and makes it active, but
   what it returns is not reliable: `null`, or even the document that was
   active before. Use `app.activeDocument` right after it (check its name).
-- `doc.path` is empty until the document is saved. Save with `doc.save()` or
-  `doc.saveAs.psd(entry, options, asCopy)`; `nolgia_app_run` has `fs` (the
+- `doc.path` is empty until the document is saved. Save a PSD with
+  `doc.save()`, and anything opened from a JPEG or PNG with
+  `doc.saveAs.psd(entry, options, true)` (see Finishing); `nolgia_app_run` has `fs` (the
   UXP local file system, full access) to get entries:
   `await fs.getEntryWithUrl("file:/C:/Projects/shot.psd")` for an existing
   file, `await (await fs.getEntryWithUrl("file:/C:/Projects")).createFile("shot.psd", { overwrite: true })`
@@ -176,8 +177,15 @@ Film assistant category. The agent works through the NOLGIA Bridge tools
 
 ## Finishing
 
-1. Save the document with a `nolgia_app_run` that calls `await doc.save()`,
-   never over a different file.
+1. Save the work, never over a different file. A PSD: `await doc.save()`. A
+   photo opened from a JPEG, PNG or HEIC: save a layered PSD beside it as a
+   copy, `await doc.saveAs.psd(file, { embedColorProfile: true, maximizeCompatibility: true }, true)`.
+   Keep that last `true`. Without it, or with `doc.save()`, Photoshop shows
+   "cannot be saved as jpeg without losing information" and waits for the
+   person to press OK, and NOLGIA loses the connection until they do.
+   `nolgia_app_save` with a path has the same problem on a JPEG in plugin
+   0.2.6 and older. If a save does not come back, ask the person to press OK
+   in Photoshop.
 2. Export a `png` or `jpg` with `nolgia_app_export` so the person has the
    result in their NOLGIA library, and show it.
 3. Tell the person, in a few lines: what you changed, where it lives in the
