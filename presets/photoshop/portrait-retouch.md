@@ -33,10 +33,80 @@ a group called `NOLGIA Retouch`, over the untouched photo.
 2. Measure `e`, the distance between the two pupils in document pixels. Every
    size below is a share of it, so the same steps fit a close portrait and a
    full length photo.
-3. List what you see, with positions: blemishes, shiny patches, red patches,
-   stray hairs, marks on the background. Compare the cheeks, the chin and the
-   forehead with the neck: where they are redder, they belong in `red`. Tell the
-   person the list in two or three lines, with the moles you'll keep, then start.
+3. Run the measuring step below. It returns `spots`, up to 16 places that stand
+   out from the skin on every side of them, strongest first, as `[x, y, radius,
+   strength]`, and `shine`, the bright patches, in the form the retouch takes.
+   The photo is not changed. It also opens a sheet called `NOLGIA spots` that
+   shows each place close up, 8 to a row in the order of the list.
+4. Preview the sheet once and give every tile an answer: blemish, mole or
+   freckle, or the shape of the face (the side of the nose, a corner of the
+   mouth, the jaw line, an ear). The list has all three on purpose. A soft pink
+   bump is easy to miss in a preview of the whole cheek, and clear on the sheet.
+   Then close the sheet, which also brings the photo back to the front:
+   `for (const d of [...app.documents]) if (d.name.startsWith("NOLGIA spots")) await d.closeWithoutSaving();`
+   Add the marks you saw yourself that are not on the list, most often close to
+   the hair.
+5. List the rest, with positions: red patches, stray hairs, marks on the
+   background, and any bright glint right at the hairline, which the measuring
+   step leaves out: add it to `shine`. Compare the cheeks, the chin and the forehead with the neck:
+   where they are redder, they belong in `red`. Tell the person the list in two
+   or three lines, with the moles you'll keep, then start.
+
+```js
+const IN = {
+  e: 0,             // pupil to pupil
+  face: [0, 0, 0, 0], // the whole face, hairline to chin: center x, center y, half width, half height
+  keepOut: [],      // polygons: each eye with its brow, the lips, the nostrils
+};
+const ps = require("photoshop"), D = app.activeDocument, k = 160 / IN.e, [fx, fy, fa, fb] = IN.face;
+if (!(IN.e > 20)) throw new Error("Measure e first.");
+const B = { left: Math.max(0, Math.round(fx - fa * 1.2)), top: Math.max(0, Math.round(fy - fb * 1.2)), right: Math.min(D.width, Math.round(fx + fa * 1.2)), bottom: Math.min(D.height, Math.round(fy + fb * 1.2)) };
+const shot = await ps.imaging.getPixels({ documentID: D.id, sourceBounds: B, targetSize: { width: Math.round((B.right - B.left) * k), height: Math.round((B.bottom - B.top) * k) }, componentSize: 8, colorSpace: "RGB" });
+const w = shot.imageData.width, h = shot.imageData.height, n = shot.imageData.components, d = await shot.imageData.getData(); shot.imageData.dispose();
+const s = w / (B.right - B.left), N = w * h, red = new Float32Array(N), lum = new Float32Array(N), ok = new Uint8Array(N), V = new Float32Array(N), e = IN.e * s;
+const inside = (P, x, y) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > y) !== (P[j][1] > y) && x < ((P[j][0] - P[i][0]) * (y - P[i][1])) / (P[j][1] - P[i][1]) + P[i][0]) c = !c; return c; };
+const skip = IN.keepOut.map((P) => { const X = P.reduce((t, p) => t + p[0], 0) / P.length, Y = P.reduce((t, p) => t + p[1], 0) / P.length; return P.map(([x, y]) => { const g = 1 + (0.07 * IN.e) / (Math.hypot(x - X, y - Y) || 1); return [(X + (x - X) * g - B.left) * s, (Y + (y - Y) * g - B.top) * s]; }); });
+const light = [], bad = [];
+for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i++) {
+  const r = d[i * n], g = d[i * n + 1]; lum[i] = 0.3 * r + 0.59 * g + 0.11 * d[i * n + 2]; red[i] = (r - g) * 100 / (lum[i] + 20);
+  if (Math.hypot((x / s + B.left - fx) / fa, (y / s + B.top - fy) / fb) < 1.2 && !skip.some((P) => inside(P, x, y))) { ok[i] = 1; if (i % 7 === 0) light.push(lum[i]); }
+}
+light.sort((p, q) => p - q); const mid = light[light.length >> 1], c = Math.round(e * 0.025), m = Math.round(e * 0.03);
+for (let y = c + 1; y < h - c; y++) for (let x = c + 1; x < w - c; x++) { // hair and deep shadow are not skin
+  const i = y * w + x; if (!ok[i]) continue; let g = 0; for (let j = -c; j <= c; j++) g += Math.abs(lum[i + j] - lum[i + j - 1]) + Math.abs(lum[i + j * w] - lum[i + j * w - w]);
+  if (lum[i] < mid * 0.55 || g / (4 * c + 2) > mid * 0.085) bad.push([x, y]);
+}
+for (const [x, y] of bad) for (let j = Math.max(0, y - m); j <= Math.min(h - 1, y + m); j++) ok.fill(0, j * w + Math.max(0, x - m), j * w + Math.min(w, x + m + 1));
+const sums = (v) => { const S = new Float64Array((w + 1) * (h + 1)); for (let y = 0; y < h; y++) for (let x = 0, r = 0; x < w; x++) { r += ok[y * w + x] * (v ? v[y * w + x] : 1); S[(y + 1) * (w + 1) + x + 1] = S[y * (w + 1) + x + 1] + r; } return S; };
+const box = (S, x, y, r) => { const l = Math.max(0, x - r), t = Math.max(0, y - r), R = Math.min(w, x + r + 1), b = Math.min(h, y + r + 1); return S[b * (w + 1) + R] - S[t * (w + 1) + R] - S[b * (w + 1) + l] + S[t * (w + 1) + l]; };
+const SR = sums(red), SL = sums(lum), SK = sums(null), hits = [];
+for (const f of [0.012, 0.018, 0.027, 0.04, 0.058]) { // a mark stands out from the skin on every side of it
+  const r = Math.max(1, Math.round(e * f)), q = Math.max(3, Math.round(r * 2.5)), g = Math.round(q * 0.71), full = (2 * r + 1) ** 2; V.fill(0);
+  for (let y = r; y < h - r; y++) for (let x = r; x < w - r; x++) {
+    const i = y * w + x, a = ok[i] ? box(SK, x, y, r) : 0; if (a < 0.8 * full) continue; const r0 = box(SR, x, y, r) / a, l0 = box(SL, x, y, r) / a, v = [];
+    for (const [dx, dy] of [[q, 0], [g, g], [0, q], [-g, g], [-q, 0], [-g, -g], [0, -q], [g, -g]]) { const X = x + dx, Y = y + dy, z = X < 0 || Y < 0 || X >= w || Y >= h ? 0 : box(SK, X, Y, r); if (z >= 0.5 * full) v.push(r0 - box(SR, X, Y, r) / z + 45 * (box(SL, X, Y, r) / z - l0) / (l0 + 20)); }
+    if (v.length < (f > 0.03 ? 8 : 6)) continue; v.sort((p, q) => p - q); if (v[0] > 0) V[i] = v[0] * 0.85 + v[v.length >> 1] * 0.15;
+  }
+  for (let y = 2; y < h - 2; y++) for (let x = 2; x < w - 2; x++) { const v = V[y * w + x]; if (v < 0.4) continue; let peak = true; for (let j = -2; j <= 2; j++) for (let l = -2; l <= 2; l++) if (V[(y + j) * w + x + l] > v) peak = false; if (peak) hits.push({ x, y, r: r * 1.6, score: v * Math.sqrt(r / e) * 10 }); }
+}
+hits.sort((p, q) => q.score - p.score); const list = [];
+for (const t of hits) if (list.length < 16 && list.every((o) => Math.hypot(o.x - t.x, o.y - t.y) > Math.max(o.r, t.r) * 1.3)) list.push(t);
+const out = (x, y) => [Math.round(x / s + B.left), Math.round(y / s + B.top)], z = Math.max(4, Math.round(e * 0.07)), cells = [];
+for (let y = z; y < h - z; y += z) for (let x = z; x < w - z; x += z) { const a = box(SK, x, y, z >> 1); if (a > 0.6 * (2 * (z >> 1) + 1) ** 2 && Math.hypot((x / s + B.left - fx) / fa, (y / s + B.top - fy) / fb) < 1.05) cells.push({ x, y, l: box(SL, x, y, z >> 1) / a}); }
+const ml = cells.map((q) => q.l).sort((p, q) => p - q)[cells.length >> 1] || 0;
+const patches = (test, least) => { const left = new Set(cells.filter(test)), groups = []; while (left.size) { const q = [left.values().next().value]; left.delete(q[0]); for (let i = 0; i < q.length; i++) for (const t of left) if (Math.abs(t.x - q[i].x) <= z && Math.abs(t.y - q[i].y) <= z) { left.delete(t); q.push(t); } if (q.length >= least) groups.push(q); } return groups.sort((p, q) => q.length - p.length).slice(0, 6).map((q) => { const X = q.reduce((t, p) => t + p.x, 0) / q.length, Y = q.reduce((t, p) => t + p.y, 0) / q.length, dev = (key, c) => Math.sqrt(q.reduce((t, p) => t + (p[key] - c) ** 2, 0) / q.length) * 1.9 + z * 0.6; return { x: X, y: Y, a: dev("x", X), b: dev("y", Y) }; }); };
+const shine = patches((q) => q.l > ml * 1.15, 3).map((p) => { const near = cells.filter((q) => Math.abs(q.l - ml) < ml * 0.07 && Math.hypot((q.x - p.x) / p.a, (q.y - p.y) / p.b) > 1.3).sort((q, t) => Math.hypot(q.x - p.x, q.y - p.y) - Math.hypot(t.x - p.x, t.y - p.y))[0]; return near && [...out(p.x, p.y), Math.round(p.a / s), Math.round(p.b / s), ...out(near.x, near.y)]; }).filter(Boolean);
+const spots = list.map((t) => [...out(t.x, t.y), Math.round(t.r / s), Math.round(t.score * 10) / 10]);
+// a sheet of the places close up, 8 to a row in the order of the list, in a document of its own
+const q = Math.round(Math.min(IN.e * 0.18, D.width / 2, D.height / 2)), tiles = [];
+for (const [x, y] of spots) { const l = Math.min(Math.max(0, x - q), D.width - 2 * q), u = Math.min(Math.max(0, y - q), D.height - 2 * q); tiles.push(await ps.imaging.getPixels({ documentID: D.id, sourceBounds: { left: l, top: u, right: l + 2 * q, bottom: u + 2 * q }, targetSize: { width: 236, height: 236 }, componentSize: 8, colorSpace: "RGB" })); }
+if (tiles.length) {
+  await app.documents.add({ name: "NOLGIA spots", width: 1920, height: 240 * Math.ceil(tiles.length / 8), resolution: 72, mode: "RGBColorMode", fill: "white" });
+  const S = app.activeDocument; if (S.id === D.id) throw new Error("The sheet did not open.");
+  for (let a = 0; a < tiles.length; a++) { await ps.imaging.putPixels({ documentID: S.id, layerID: S.layers[0].id, imageData: tiles[a].imageData, replace: false, targetBounds: { left: (a % 8) * 240 + 2, top: Math.floor(a / 8) * 240 + 2 } }); tiles[a].imageData.dispose(); }
+}
+result = { spots, shine };
+```
 
 ## Retouch
 
@@ -47,9 +117,9 @@ Points are `[x, y]` in document pixels.
 const IN = {
   e: 0,             // pupil to pupil
   face: [0, 0, 0, 0], // an ellipse inside the hairline: center x, center y, half width, half height
-  keepOut: [],      // polygons the skin fixes skip: each eye with its brow, the lips, the nostrils
-  spots: [],        // blemishes: [x, y, radius], the radius a third larger than the mark
-  shine: [],        // shiny patches, a little larger than the highlight: [x, y, half width, half height, fromX, fromY]; "from" is normal skin close by
+  keepOut: [],      // the same polygons as in the measuring step
+  spots: [],        // the blemishes you chose: [x, y, radius], the radius a third larger than the mark
+  shine: [],        // the measured patches, without any that is only the light side of the nose: [x, y, half width, half height, fromX, fromY]; "from" is normal skin close by
   red: [],          // polygons around red patches, never the lips
   eyes: [],         // a polygon inside the lids of each eye
   features: [],     // polygons around the eyes, brows and lips, to sharpen
@@ -110,7 +180,11 @@ stay on the face.
 1. Preview the whole photo first, beside the original. If the person looks
    like someone else, or the skin looks smooth from across the room, lower
    `Smooth skin` before anything else.
-2. Then preview at full size: every spot you removed, each cheek, the hair
+2. Run the measuring step again with the same numbers, and close its sheet. A
+   blemish you removed is off the list now or far weaker. If a place you called
+   a blemish is still there with about the same strength, it was missed: fix it
+   before you go on.
+3. Then preview at full size: every spot you removed, each cheek, the hair
    edge. Check that:
    - each blemish is gone, with no pale or dark ring. If a trace is left, the
      center was off or the radius too small. Read the position again, on the
@@ -120,7 +194,7 @@ stay on the face.
    - no hair ends in a hard cut, and nothing of the hairstyle is missing. Paint
      black on the `Stray hairs` mask where it took too much, or hide the layer
      when the background is busy.
-3. A set: use the same opacities on every photo, and check the same mark in
+4. A set: use the same opacities on every photo, and check the same mark in
    each one.
 
 Lighter: `Smooth skin` 10, `Reduce shine` 30, `Skin texture` 45. Stronger:
@@ -136,6 +210,7 @@ A film look goes on last, at 40 to 50% opacity, and only if they ask.
 ## Deliver
 
 Save a layered PSD beside the photo (`<name>_NOLGIA.psd`), never over the
-original, and export a JPG to the Library. Tell the person which marks went,
-which moles stayed, and that each fix can be turned down with its layer's
-opacity.
+original. When the photo is a JPEG, save the PSD as a copy, as the rules under
+Finishing say, or Photoshop stops on a notice. Then export a JPG to the
+Library. Tell the person which marks went, which moles stayed, and that each
+fix can be turned down with its layer's opacity.
