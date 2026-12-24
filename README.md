@@ -161,6 +161,16 @@ back as bare text without a line number. The pitfalls Photoshop scripting has
 
 ## Tested on
 
+- **0.2.7:** saving a photo that came from a JPEG or PNG and now has layers.
+  Before, Photoshop showed "cannot be saved as jpeg without losing
+  information" and waited for OK, and the plugin dropped off NOLGIA until
+  someone pressed it. Now `save` with a path writes the PSD as a copy and opens
+  it, and `save` without a path says to pass one. Windows 11 with Photoshop
+  2026 (27.5.0), against the real NOLGIA API, on December 24, 2026: this exact
+  build, installed over 0.2.6 with Adobe's installer, stayed signed in; a JPEG
+  with one extra layer saved to a PSD in under a second with no notice, the PSD
+  was the open document with both layers, and it saved again in place. Not yet
+  run on macOS.
 - **0.2.6:** the cost line says what a turn typically costs on your model
   and the cap on a turn's own work ("about 120 credits a turn on your model,
   never more than 200 for its own work" on Claude Opus 5.5, from nolgia-api
@@ -256,7 +266,7 @@ node --test tests/*.test.js
 Build the installable `.ccx` (Python 3, standard library):
 
 ```sh
-python3 build.py                    # dist/nolgia-photoshop-0.2.6.ccx
+python3 build.py                    # dist/nolgia-photoshop-0.2.7.ccx
 python3 build.py --dev-domain http://localhost:8791
                                               # a test build that may also reach a local mock API
 ```
