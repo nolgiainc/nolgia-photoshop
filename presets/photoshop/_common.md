@@ -29,6 +29,11 @@ Film assistant category. The agent works through the NOLGIA Bridge tools
 
 ## While working
 
+- Reach Photoshop only through these NOLGIA tools. Never drive it from outside the
+  plugin: no AppleScript or `osascript`, no COM, no Windows UI automation, no
+  simulated keystrokes or clicks, and not any other tool that scripts the app from outside. Those skip the
+  person's Activity list, "Ask before running code" and the plugin's error
+  handling, and a bad call that way can crash Photoshop and lose unsaved work.
 - Change the document in small steps: one `nolgia_app_run` per logical step,
   each setting `result` to a short summary (layer names and ids, counts,
   bounds). Each run is one step in Photoshop's History, named
@@ -151,8 +156,8 @@ Film assistant category. The agent works through the NOLGIA Bridge tools
 ## Using NOLGIA where it helps
 
 - Photoshop's own tools come first: Content-Aware Fill for small removals,
-  healing on a copy layer, adjustment layers for light and colour. They are
-  free and stay on the person's computer.
+  healing on a copy layer, adjustment layers for light and colour. They add
+  no generation cost and stay on the person's computer.
 - For a larger change (repainting part of the scene, a new sky, a surface that
   needs real detail) use a NOLGIA masked edit: export the document with
   `nolgia_app_export` (`png`), make a mask PNG the same size whose transparent
@@ -169,7 +174,7 @@ Film assistant category. The agent works through the NOLGIA Bridge tools
   everything else stays the person's original pixels.
 - These generations cost credits: say what you are about to make and roughly
   what it costs (read it from `nolgia_list_models` or the tool's estimate)
-  before you run it. Work in Photoshop itself is free.
+  before you run it. Work in Photoshop itself adds no generation cost.
 - Photoshop's Generative Fill uses the person's Adobe generative credits and
   has no scripting interface NOLGIA supports. If they prefer it, make the
   selection and the target layer ready, ask them to click Generative Fill
