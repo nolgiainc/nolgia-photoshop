@@ -34,8 +34,9 @@ a group called `NOLGIA Retouch`, over the untouched photo.
    size below is a share of it, so the same steps fit a close portrait and a
    full length photo.
 3. List what you see, with positions: blemishes, shiny patches, red patches,
-   stray hairs, marks on the background. Tell the person the list in two or
-   three lines, with the moles you'll keep, then start.
+   stray hairs, marks on the background. Compare the cheeks, the chin and the
+   forehead with the neck: where they are redder, they belong in `red`. Tell the
+   person the list in two or three lines, with the moles you'll keep, then start.
 
 ## Retouch
 
@@ -48,7 +49,7 @@ const IN = {
   face: [0, 0, 0, 0], // an ellipse inside the hairline: center x, center y, half width, half height
   keepOut: [],      // polygons the skin fixes skip: each eye with its brow, the lips, the nostrils
   spots: [],        // blemishes: [x, y, radius], the radius a third larger than the mark
-  shine: [],        // shiny patches: [x, y, half width, half height, fromX, fromY]; "from" is normal skin close by
+  shine: [],        // shiny patches, a little larger than the highlight: [x, y, half width, half height, fromX, fromY]; "from" is normal skin close by
   red: [],          // polygons around red patches, never the lips
   eyes: [],         // a polygon inside the lids of each eye
   features: [],     // polygons around the eyes, brows and lips, to sharpen
