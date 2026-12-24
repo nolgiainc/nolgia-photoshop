@@ -29,6 +29,11 @@ Film assistant category. The agent works through the NOLGIA Bridge tools
 
 ## While working
 
+- Reach Photoshop only through these NOLGIA tools. Never drive it from outside the
+  plugin: no AppleScript or `osascript`, no COM, no Windows UI automation, no
+  simulated keystrokes or clicks, and not any other tool that scripts the app from outside. Those skip the
+  person's Activity list, "Ask before running code" and the plugin's error
+  handling, and a bad call that way can crash Photoshop and lose unsaved work.
 - Change the document in small steps: one `nolgia_app_run` per logical step,
   each setting `result` to a short summary (layer names and ids, counts,
   bounds). Each run is one step in Photoshop's History, named
@@ -109,8 +114,9 @@ Film assistant category. The agent works through the NOLGIA Bridge tools
 - `await app.documents.add(...)` makes the document and makes it active, but
   what it returns is not reliable: `null`, or even the document that was
   active before. Use `app.activeDocument` right after it (check its name).
-- `doc.path` is empty until the document is saved. Save with `doc.save()` or
-  `doc.saveAs.psd(entry, options, asCopy)`; `nolgia_app_run` has `fs` (the
+- `doc.path` is empty until the document is saved. Save a PSD with
+  `doc.save()`, and anything opened from a JPEG or PNG with
+  `doc.saveAs.psd(entry, options, true)` (see Finishing); `nolgia_app_run` has `fs` (the
   UXP local file system, full access) to get entries:
   `await fs.getEntryWithUrl("file:/C:/Projects/shot.psd")` for an existing
   file, `await (await fs.getEntryWithUrl("file:/C:/Projects")).createFile("shot.psd", { overwrite: true })`
@@ -150,8 +156,8 @@ Film assistant category. The agent works through the NOLGIA Bridge tools
 ## Using NOLGIA where it helps
 
 - Photoshop's own tools come first: Content-Aware Fill for small removals,
-  healing on a copy layer, adjustment layers for light and colour. They are
-  free and stay on the person's computer.
+  healing on a copy layer, adjustment layers for light and colour. They add
+  no generation cost and stay on the person's computer.
 - For a larger change (repainting part of the scene, a new sky, a surface that
   needs real detail) use a NOLGIA masked edit: export the document with
   `nolgia_app_export` (`png`), make a mask PNG the same size whose transparent
@@ -168,7 +174,7 @@ Film assistant category. The agent works through the NOLGIA Bridge tools
   everything else stays the person's original pixels.
 - These generations cost credits: say what you are about to make and roughly
   what it costs (read it from `nolgia_list_models` or the tool's estimate)
-  before you run it. Work in Photoshop itself is free.
+  before you run it. Work in Photoshop itself adds no generation cost.
 - Photoshop's Generative Fill uses the person's Adobe generative credits and
   has no scripting interface NOLGIA supports. If they prefer it, make the
   selection and the target layer ready, ask them to click Generative Fill
@@ -176,8 +182,15 @@ Film assistant category. The agent works through the NOLGIA Bridge tools
 
 ## Finishing
 
-1. Save the document with a `nolgia_app_run` that calls `await doc.save()`,
-   never over a different file.
+1. Save the work, never over a different file. A PSD: `await doc.save()`. A
+   photo opened from a JPEG, PNG or HEIC: save a layered PSD beside it as a
+   copy, `await doc.saveAs.psd(file, { embedColorProfile: true, maximizeCompatibility: true }, true)`.
+   Keep that last `true`. Without it, or with `doc.save()`, Photoshop shows
+   "cannot be saved as jpeg without losing information" and waits for the
+   person to press OK, and NOLGIA loses the connection until they do.
+   `nolgia_app_save` with a path has the same problem on a JPEG in plugin
+   0.2.6 and older. If a save does not come back, ask the person to press OK
+   in Photoshop.
 2. Export a `png` or `jpg` with `nolgia_app_export` so the person has the
    result in their NOLGIA library, and show it.
 3. Tell the person, in a few lines: what you changed, where it lives in the
