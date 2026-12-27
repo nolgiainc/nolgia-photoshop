@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Copyright (C) 2026 NOLGIA Inc */
-/* NOLGIA look: navy canvas, white ink, one orange primary action,
+/* NOLGIA look: navy canvas, white ink, one Backlight Blue primary action,
    rounded-square shapes (never pills). */
 
 /* The body is the panel's one scroller. Photoshop grows html and body to
@@ -80,7 +80,7 @@ body {
 }
 
 .dot.approval {
-  background-color: #ff6a1a;
+  background-color: #6ccfff;
 }
 
 .dot.signed_out {
@@ -103,7 +103,7 @@ body {
 }
 
 .card.attention {
-  border-color: #ff6a1a;
+  border-color: #6ccfff;
 }
 
 .lead {
@@ -193,8 +193,8 @@ body {
 }
 
 .btn.primary {
-  background-color: #ff6a1a;
-  border-color: #ff6a1a;
+  background-color: #6ccfff;
+  border-color: #6ccfff;
   color: #0a0d14;
   height: 34px;
   font-size: 13px;
@@ -202,8 +202,8 @@ body {
 }
 
 .btn.primary:hover {
-  background-color: #ff8a3d;
-  border-color: #ff8a3d;
+  background-color: #9ddfff;
+  border-color: #9ddfff;
 }
 
 /* Colours, not opacity: the Photoshop panel ignored opacity here. */
@@ -213,8 +213,8 @@ body {
 }
 
 .btn.primary.disabled {
-  background-color: #3b2a1f;
-  border-color: #3b2a1f;
+  background-color: #1f3440;
+  border-color: #1f3440;
   color: rgba(255, 255, 255, 0.45);
 }
 
@@ -344,7 +344,7 @@ body {
 }
 
 .item .state.approval {
-  color: #ff6a1a;
+  color: #6ccfff;
 }
 
 .item .state.running,
@@ -382,6 +382,38 @@ body {
 
 .example:hover {
   border-color: #3a4256;
+}
+
+/* A published workflow the person can start from an empty chat */
+.workflow {
+  padding: 10px;
+  margin-bottom: 10px;
+  border-radius: 6px;
+  background-color: #1e2430;
+  border: 1px solid #b7b8bb;
+  cursor: pointer;
+}
+
+.workflow:hover {
+  border-color: #ffffff;
+}
+
+.workflow.chosen {
+  border-color: #6ccfff;
+}
+
+.workflow .title {
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 18px;
+}
+
+.workflow .help {
+  margin-top: 2px;
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 11px;
+  line-height: 15px;
 }
 
 .msg {
@@ -445,7 +477,7 @@ body {
 
 .link,
 .msg .href {
-  color: #ff8a3d;
+  color: #9ddfff;
   cursor: pointer;
   text-decoration: underline;
 }
@@ -469,8 +501,8 @@ body {
   margin-top: 8px;
   padding: 8px;
   border-radius: 6px;
-  border: 1px solid #ff6a1a;
-  background-color: #1a1210;
+  border: 1px solid #6ccfff;
+  background-color: #0f1820;
   line-height: 16px;
 }
 

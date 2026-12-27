@@ -38,8 +38,11 @@ Photoshop 2026 (27.5) and on macOS 26.6.2 (Apple silicon) with Photoshop 2026
 4. Click Sign in. Your browser opens a NOLGIA page; check that the code
    matches the one in the panel and approve it.
 5. Keep Connected on and tell NOLGIA Agent what to do in the panel's chat
-   box. Claude, Cursor, Codex or another agent with NOLGIA connected can
-   work here too.
+   box. For a portrait, open it and click Retouch a portrait: that puts the
+   request in the box, and Send runs NOLGIA's portrait retouch workflow
+   ([what it does](https://nolgia.ai/plugins/photoshop/portrait-retouch)).
+   Claude, Cursor, Codex or another agent with NOLGIA connected can work here
+   too.
    Each command shows up in the Activity list. Click Pause (or turn
    Connected off) to stop at any time.
 
@@ -161,6 +164,17 @@ back as bare text without a line number. The pitfalls Photoshop scripting has
 
 ## Tested on
 
+- **0.2.8:** a Retouch a portrait button in an empty chat, and Send in
+  NOLGIA's blue. A click on the button fills the box and sends nothing; Send
+  starts a chat that runs the published portrait retouch workflow. If that
+  workflow is ever taken off NOLGIA, the same request goes out in a plain
+  chat. Windows 11 with Photoshop 2026 (27.5.0), against the real NOLGIA API,
+  on December 27, 2026: this exact build, installed over 0.2.7 with Adobe's
+  installer, stayed signed in; the button filled the box, an example cleared
+  the choice, Send opened a chat that NOLGIA lists under
+  `photoshop-portrait-retouch` and pinned to this Photoshop, and Stop ended
+  it. The turn was stopped after six seconds, so this build has not run a
+  whole retouch. Not yet run on macOS.
 - **0.2.7:** saving a photo that came from a JPEG or PNG and now has layers.
   Before, Photoshop showed "cannot be saved as jpeg without losing
   information" and waited for OK, and the plugin dropped off NOLGIA until
@@ -266,7 +280,7 @@ node --test tests/*.test.js
 Build the installable `.ccx` (Python 3, standard library):
 
 ```sh
-python3 build.py                    # dist/nolgia-photoshop-0.2.7.ccx
+python3 build.py                    # dist/nolgia-photoshop-0.2.8.ccx
 python3 build.py --dev-domain http://localhost:8791
                                               # a test build that may also reach a local mock API
 ```

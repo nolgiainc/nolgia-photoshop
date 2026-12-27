@@ -449,8 +449,10 @@ class AgentChat {
   // ----------------------------------------------------------------- send
 
   /** Send a message. Resolves true when NOLGIA took it (the panel then
-   *  clears the box), false when it did not (the text stays). */
-  async send(text) {
+   *  clears the box), false when it did not (the text stays). `workflow` is
+   *  the catalog slug a new chat runs under; a chat that is already open
+   *  keeps the one it started with. */
+  async send(text, { workflow = null } = {}) {
     const content = String(text || "").trim();
     if (!content || this.busy) return false;
     if (content.length > MAX_CHARS) {
@@ -473,7 +475,7 @@ class AgentChat {
         this.owner.bump();
         return false;
       }
-      const accepted = await this._submit(content);
+      const accepted = await this._submit(content, workflow);
       if (gen !== this._generation) return true;
       if (accepted.session_id && accepted.session_id !== this.sessionId) {
         this.sessionId = accepted.session_id;
@@ -513,7 +515,7 @@ class AgentChat {
     }
   }
 
-  async _submit(content) {
+  async _submit(content, workflow = null) {
     const api = this.owner.api();
     if (this.sessionId) {
       try {
@@ -529,7 +531,16 @@ class AgentChat {
     // A new chat: the session first, pinned to this Photoshop (the pin
     // rides only on POST /agent/sessions), then the message into it.
     if (!this.owner.instanceId) throw new Error("this Photoshop has no NOLGIA instance id yet; turn on Connected and try again");
-    const session = await api.createAgentSession({ name: sessionName(content), app: { app: APP, instance_id: this.owner.instanceId } });
+    const start = { name: sessionName(content), app: { app: APP, instance_id: this.owner.instanceId } };
+    let session;
+    try {
+      session = await api.createAgentSession(workflow ? Object.assign({ preset_slug: workflow }, start) : start);
+    } catch (err) {
+      // The workflow was taken off nolgia.ai: the request still says what to do.
+      if (!(workflow && err instanceof ApiError && err.status === 400 && /preset/i.test(err.detail))) throw err;
+      this.owner.log("Chat: the workflow " + workflow + " is not on NOLGIA now, starting a plain chat.");
+      session = await api.createAgentSession(start);
+    }
     const pin = session && session.app;
     if (!session || !session.id || !pin || pin.instance_id !== this.owner.instanceId) {
       // Never chat in a session that is not pinned here: the pin cannot be added later.

@@ -6,7 +6,7 @@
 "use strict";
 
 const { ActivityLog } = require("../core/commands.js");
-const { AGENT_URL } = require("../core/constants.js");
+const { AGENT_URL, WORKFLOWS } = require("../core/constants.js");
 const { armButtons } = require("./arming.js");
 
 const CHIP_TEXT = {
@@ -99,17 +99,29 @@ function createPanel(controller, doc) {
   let followNext = false;
   let activityAll = false;
 
-  function sendText(text) {
+  // The workflow the person picked from the empty chat, until it is sent or
+  // the box is emptied: { slug, el }.
+  let picked = null;
+
+  function pickWorkflow(next) {
+    if (picked) setClass(picked.el, "chosen", false);
+    picked = next;
+    if (picked) setClass(picked.el, "chosen", true);
+  }
+
+  function sendText(text, workflow) {
     followNext = true;
-    return controller.chat.send(text);
+    return controller.chat.send(text, { workflow: workflow || null });
   }
 
   function sendFromBox() {
     if (!input || controller.chatBlocker() || controller.chat.busy) return;
     const text = String(input.value || "");
     if (!text.trim()) return;
-    sendText(text).then((sent) => {
-      if (sent && input.value === text) input.value = "";
+    sendText(text, picked && picked.slug).then((sent) => {
+      if (!sent) return;
+      pickWorkflow(null);
+      if (input.value === text) input.value = "";
     });
   }
 
@@ -138,6 +150,41 @@ function createPanel(controller, doc) {
       }
     });
     input.addEventListener("focus", () => controller.chat.wake());
+    input.addEventListener("input", () => {
+      if (!String(input.value || "").trim()) pickWorkflow(null);
+    });
+  }
+
+  function fillBox(text) {
+    if (!input) return;
+    input.value = text;
+    try {
+      input.focus();
+    } catch (err) {
+      // focus is a nicety
+    }
+  }
+
+  const workflows = $("chat-workflows");
+  if (workflows) {
+    for (const flow of WORKFLOWS) {
+      const el = doc.createElement("div");
+      el.className = "workflow";
+      const title = doc.createElement("div");
+      title.className = "title";
+      title.textContent = flow.title;
+      el.appendChild(title);
+      const help = doc.createElement("div");
+      help.className = "help";
+      help.textContent = flow.help;
+      el.appendChild(help);
+      // It fills the box and waits for Send, so nobody spends credits on one click.
+      el.addEventListener("click", () => {
+        fillBox(flow.prompt);
+        pickWorkflow({ slug: flow.slug, el });
+      });
+      workflows.appendChild(el);
+    }
   }
 
   const examples = $("chat-examples");
@@ -147,14 +194,8 @@ function createPanel(controller, doc) {
       el.className = "example";
       el.textContent = text;
       el.addEventListener("click", () => {
-        if (input) {
-          input.value = text;
-          try {
-            input.focus();
-          } catch (err) {
-            // focus is a nicety
-          }
-        }
+        fillBox(text);
+        pickWorkflow(null);
       });
       examples.appendChild(el);
     }
