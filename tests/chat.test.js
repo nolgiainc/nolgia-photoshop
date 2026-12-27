@@ -6,10 +6,10 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { ApiClient } = require("../core/api.js");
+const { ApiClient, ApiError } = require("../core/api.js");
 const { AgentChat, formatReply, sessionName, timeKey, failureText, turnRate, costLine, MAX_CHARS } = require("../core/chat.js");
 const { Controller } = require("../core/controller.js");
-const { AGENT_URL, BILLING_URL, COST_LINE } = require("../core/constants.js");
+const { AGENT_URL, BILLING_URL, COST_LINE, WORKFLOWS } = require("../core/constants.js");
 const { TOKEN, startMock, call, mockState, until, fakeHost } = require("./support.js");
 
 let mock;
@@ -85,6 +85,41 @@ test("a chat's name on nolgia.ai says it came from Photoshop", () => {
   assert.equal(sessionName("Make an abstract art in my photoshop, using default colors"), "Photoshop: Make an abstract art in my");
   assert.equal(sessionName("   "), "Photoshop: New chat");
   assert.ok(sessionName("x".repeat(200)).length <= 80);
+});
+
+test("a chat started from a workflow button runs under that workflow, pinned to this Photoshop", async () => {
+  const chat = newChat(owner(fakeHost()));
+  await chat.start();
+  const flow = WORKFLOWS[0];
+  assert.equal(await chat.send(flow.prompt, { workflow: flow.slug }), true);
+  let state = await mockState(mock);
+  assert.deepEqual(state.agent_creates, [{ preset_slug: "photoshop-portrait-retouch", name: "Photoshop: Use NOLGIA to retouch the portrait", app: { app: "photoshop", instance_id: "unit-instance" } }]);
+  assert.equal(state.agent_submits[0].content, flow.prompt);
+  await reply({ content: "Done." });
+  await settled(chat);
+  // The chat keeps the workflow it started with: the next message starts nothing.
+  assert.equal(await chat.send("Turn the smoothing down."), true);
+  state = await mockState(mock);
+  assert.equal(state.agent_creates.length, 1);
+});
+
+test("a workflow that is no longer on NOLGIA still sends the request, in a plain chat", async () => {
+  const o = owner(fakeHost());
+  const api = o.api();
+  const tried = [];
+  o.api = () =>
+    Object.assign(Object.create(api), {
+      createAgentSession: (body) => {
+        tried.push(body.preset_slug || null);
+        if (body.preset_slug) return Promise.reject(new ApiError(400, { title: "Bad Request", detail: "preset_slug must name an existing public preset" }));
+        return api.createAgentSession(body);
+      },
+    });
+  const chat = newChat(o);
+  await chat.start();
+  assert.equal(await chat.send(WORKFLOWS[0].prompt, { workflow: WORKFLOWS[0].slug }), true);
+  assert.deepEqual(tried, ["photoshop-portrait-retouch", null]);
+  assert.equal(chat.view().notice, null);
 });
 
 test("times sort to the microsecond, whatever their fraction", () => {

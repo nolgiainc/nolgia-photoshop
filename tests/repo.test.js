@@ -10,7 +10,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { execFileSync } = require("node:child_process");
-const { PLUGIN_VERSION, PLUGIN_ID } = require("../core/constants.js");
+const { PLUGIN_VERSION, PLUGIN_ID, WORKFLOWS } = require("../core/constants.js");
 const { REPO } = require("./support.js");
 
 const PLUGIN = REPO;
@@ -54,6 +54,23 @@ test("manifest: only the permissions the plugin needs", () => {
   assert.equal(p.allowCodeGenerationFromStrings, true);
   assert.equal(p.ipc, undefined, "the release build does not talk to other plugins");
   assert.deepEqual(Object.keys(p).sort(), ["allowCodeGenerationFromStrings", "clipboard", "launchProcess", "localFileSystem", "network"]);
+});
+
+test("each workflow button sends its workflow's own starter request", () => {
+  assert.ok(WORKFLOWS.length > 0);
+  const dir = path.join(PLUGIN, "presets", "photoshop");
+  const entries = fs.readdirSync(dir).filter((n) => n.endsWith(".md")).map((n) => fs.readFileSync(path.join(dir, n), "utf8"));
+  for (const flow of WORKFLOWS) {
+    const entry = entries.find((text) => text.includes("\nslug: " + flow.slug + "\n"));
+    assert.ok(entry, flow.slug + " has no file in presets/photoshop");
+    assert.equal(flow.prompt, /\nstarter_prompt: "([^"]+)"/.exec(entry)[1]);
+  }
+});
+
+test("the panel uses NOLGIA's Backlight Blue and no orange", () => {
+  const css = fs.readFileSync(path.join(PLUGIN, "styles.css"), "utf8").toLowerCase();
+  assert.match(css, /\.btn\.primary \{\s+background-color: #6ccfff;/);
+  for (const orange of ["#ff6a1a", "#ff8a3d"]) assert.ok(!css.includes(orange), orange);
 });
 
 test("the license is the full GPL 3", () => {

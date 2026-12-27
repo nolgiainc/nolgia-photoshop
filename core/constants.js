@@ -8,7 +8,7 @@
 "use strict";
 
 module.exports = {
-  PLUGIN_VERSION: "0.2.7",
+  PLUGIN_VERSION: "0.2.8",
   PLUGIN_ID: "com.nolgia.photoshop",
   APP: "photoshop",
   DEFAULT_API_URL: "https://api.nolgia.ai/v1",
@@ -18,6 +18,19 @@ module.exports = {
   AGENT_URL: "https://nolgia.ai/agent",
   BILLING_URL: "https://nolgia.ai/billing",
   MCP_URL: "https://nolgia.ai/mcp",
+  // Published workflows the empty chat offers as a button. `slug` is the
+  // entry in NOLGIA's catalog: a chat started from the button runs under it,
+  // so the Agent follows its written steps. `prompt` is that entry's own
+  // starter request (presets/photoshop/<file>.md; tests/repo.test.js holds
+  // the two together).
+  WORKFLOWS: [
+    {
+      slug: "photoshop-portrait-retouch",
+      title: "Retouch a portrait",
+      help: "Blemishes, stray hairs, redness and shine, each on its own layer. About 200 credits a portrait.",
+      prompt: "Use NOLGIA to retouch the portrait I have open in Photoshop: remove the blemishes and stray hairs, calm the redness and shine, and brighten the eyes a little. Keep the moles, the pores and the shape of the face. Put every fix on its own layer.",
+    },
+  ],
   // The line under the chat box: NOLGIA Agent first, with what a turn
   // typically costs on the person's own model and the cap on a turn's own
   // work (GET /agent/models for the Agent's brain: typical_turn_credits and
