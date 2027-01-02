@@ -171,6 +171,16 @@ back as bare text without a line number. The pitfalls Photoshop scripting has
 
 ## Tested on
 
+- **0.2.9:** the panel says when a newer version is out (NOL-3286): one line
+  with the version, what changed, Update and Not now. Against the mock API
+  with a made up newer version. macOS 27.2 with Photoshop 2026 (27.11.2): the
+  line shows, and Not now hides it. The end to end test passed 36 of 37
+  checks there. The other check expected an old number of activity rows; that
+  number is corrected, and the test has not run again in Photoshop. Its
+  install and sign in parts were skipped. Windows with Photoshop 2027 (28.1)
+  at 150% scaling: a note of 200 characters shows in full, Not now still holds
+  after a restart, the line comes back for the next version, and Update opens
+  the plugin's page after Photoshop asks for permission.
 - **0.2.8:** a Retouch a portrait button in an empty chat, and Send in
   NOLGIA's blue. A click on the button fills the box and sends nothing; Send
   starts a chat that runs the published portrait retouch workflow. If that
@@ -287,7 +297,7 @@ node --test tests/*.test.js
 Build the installable `.ccx` (Python 3, standard library):
 
 ```sh
-python3 build.py                    # dist/nolgia-photoshop-0.2.8.ccx
+python3 build.py                    # dist/nolgia-photoshop-0.2.9.ccx
 python3 build.py --dev-domain http://localhost:8791
                                               # a test build that may also reach a local mock API
 ```
