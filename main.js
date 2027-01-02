@@ -90,6 +90,7 @@ try {
       nolgia: {
         show() {
           if (panel) panel.render();
+          controller.updates.panelOpened();
         },
       },
     },

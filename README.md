@@ -49,6 +49,13 @@ Photoshop 2026 (27.5) and on macOS 26.6.2 (Apple silicon) with Photoshop 2026
 Photoshop loads the plugin when it starts, so NOLGIA reconnects by itself
 when you left Connected on, even with the panel closed.
 
+When a newer version is out, the panel says so at the top, with what changed.
+Update opens the plugin's page on nolgia.ai, with the download and the steps,
+and Not now hides the line until the next version. The plugin reads the newest
+version from NOLGIA's public list when Photoshop starts, when you open the
+panel and about every 6 hours, without your sign in. It installs nothing by
+itself.
+
 Settings in the NOLGIA panel:
 
 - **Connected**: NOLGIA can send commands to this Photoshop only while this is on.
@@ -320,6 +327,7 @@ use. Delete it when you are done.
 | `autoconnect` | connect as soon as Photoshop starts |
 | `ask_before_run`, `allow_agent` | set those settings |
 | `instance_id` | fixed session id for this Photoshop |
+| `update_check` | `false`: do not look for a newer version of the plugin |
 | `show_panel` | open the NOLGIA panel at startup (test builds only) |
 | `export_dir` | where `export` `psd` puts copies of unsaved documents |
 | `preview_max_bytes` | the size above which previews become JPEG |
