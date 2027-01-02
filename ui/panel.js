@@ -75,6 +75,8 @@ function createPanel(controller, doc) {
   on("btn-copy-code", () => controller.login && controller.login.prompt && controller.host.copyText(controller.login.prompt.userCode));
   on("btn-sign-out", () => controller.signOut());
   on("btn-pause", () => controller.togglePause());
+  on("btn-update", () => controller.updates.open());
+  on("btn-update-not-now", () => controller.updates.notNow());
   on("tg-connected", () => (controller.connected ? controller.disconnect() : controller.connect()));
   on("tg-allow-agent", () => controller.setSetting("allow_agent", !controller.settings.allow_agent));
   on("tg-ask", () => controller.setSetting("ask_before_run", !controller.settings.ask_before_run));
@@ -361,6 +363,14 @@ function createPanel(controller, doc) {
     dot.className = "dot " + state;
     $("chip-text").textContent = CHIP_TEXT[state] || state;
     $("status").textContent = controller.statusLine();
+
+    // A newer plugin is out. It waits while the person signs in or has a
+    // request to answer: those come first.
+    const update = controller.login || controller.executor.approvals.length ? null : controller.updates.notice;
+    show("update", Boolean(update));
+    $("update-line").textContent = update ? update.text : "";
+    show("update-note", Boolean(update && update.note));
+    $("update-note").textContent = update ? update.note : "";
 
     const login = controller.login;
     const signedIn = controller.signedIn;

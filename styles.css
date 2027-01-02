@@ -102,6 +102,11 @@ body {
   margin-bottom: 10px;
 }
 
+.update-line {
+  line-height: 17px;
+  margin-bottom: 8px;
+}
+
 .card.attention {
   border-color: #6ccfff;
 }

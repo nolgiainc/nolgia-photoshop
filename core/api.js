@@ -305,6 +305,12 @@ class ApiClient {
     return (await this.request("GET", "/agent/messages/" + encodeURIComponent(messageId))).json();
   }
 
+  /** GET /desktop-apps: NOLGIA's plugins, each with its published version
+   *  (update.js). Public: the sign in is not sent. */
+  async listDesktopApps() {
+    return (await this.request("GET", "/desktop-apps", { auth: false, timeout: 5 })).json();
+  }
+
   /** POST /agent/sessions: a new chat, pinned to this Photoshop (`app`). */
   async createAgentSession(body) {
     return (await this.request("POST", "/agent/sessions", { body })).json() || {};

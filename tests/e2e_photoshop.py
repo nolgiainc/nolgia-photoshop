@@ -1087,7 +1087,7 @@ result = {
             assert res["chip"] == "Connected", res
             assert res["signin"] and res["login"] and not res["account"] and res["approval"], res
             assert res["connected"] and res["allow"] and not res["ask"], res
-            assert res["pause"] == "Pause" and res["rows"] == 20, res
+            assert res["pause"] == "Pause" and res["rows"] == 5, res  # the newest 5, with Show all
             assert res["account_line"].startswith("Signed in as ") or res["account_line"] == "Signed in with a developer token file", res
             assert res["dev"].startswith("Developer file in use: "), res
             shot("panel", "", 300)

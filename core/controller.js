@@ -13,8 +13,10 @@ const { ActivityLog } = require("./commands.js");
 const { Executor, ApprovalRequest } = require("./executor.js");
 const { BridgeWorker, Status } = require("./worker.js");
 const { AgentChat } = require("./chat.js");
+const { UpdateCheck } = require("./update.js");
 
-const DEFAULT_SETTINGS = { connected: false, allow_agent: true, ask_before_run: false };
+// update_dismissed: the newer version Not now was pressed for (update.js).
+const DEFAULT_SETTINGS = { connected: false, allow_agent: true, ask_before_run: false, update_dismissed: "" };
 
 class LoginState {
   constructor(login) {
@@ -49,6 +51,15 @@ class Controller {
     this._wantConnect = false;
     this._pollBusyUntil = 0;
     this.chat = new AgentChat(this);
+    // The line that says a newer plugin is out. init() switches it on.
+    this.updates = new UpdateCheck({
+      read: () => this.api(null).listDesktopApps(),
+      dismissed: () => this.settings.update_dismissed,
+      dismiss: (version) => this.setSetting("update_dismissed", version),
+      openUrl: (url) => this.host.openUrl(url, "Open the page with the new version of NOLGIA for Photoshop."),
+      bump: () => this.bump(),
+      log: (m) => this.log(m),
+    });
   }
 
   // ---------------------------------------------------------------- settings
@@ -167,6 +178,7 @@ class Controller {
       }
       this.log("Using the developer file: API " + this.apiUrl + (this.dev.token ? ", its own token" : "") + ".");
     }
+    if (!this.dev || this.dev.update_check !== false) this.updates.start(); // not waited for
     const rec = this.tokenRecord;
     if (!this.usingDevToken && rec && rec.expiresAt && rec.expiresAt < Date.now() / 1000) {
       await this._forgetToken();
@@ -501,6 +513,7 @@ class Controller {
    *  kept, so NOLGIA reconnects next time. Resolves once NOLGIA knows. */
   shutdown() {
     this.cancelSignIn();
+    this.updates.stop();
     const worker = this.worker;
     if (!worker) return Promise.resolve();
     this.executor.close("Photoshop is closing.");
