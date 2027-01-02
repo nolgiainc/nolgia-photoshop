@@ -8,7 +8,7 @@
 "use strict";
 
 module.exports = {
-  PLUGIN_VERSION: "0.2.8",
+  PLUGIN_VERSION: "0.2.9",
   PLUGIN_ID: "com.nolgia.photoshop",
   APP: "photoshop",
   DEFAULT_API_URL: "https://api.nolgia.ai/v1",
